@@ -5,15 +5,16 @@
  * A data exibida na página e o cálculo vêm daqui.
  *
  * - atualiza a cada segundo, sempre a partir do relógio (Date.now()), sem acumular atraso;
- * - ao chegar a zero: para em 00, para o intervalo e mostra a mensagem de chegada
- *   ([data-countdown-finished]); quem abrir a página depois da data já vê esse estado;
+ * - ao chegar a zero: para em 00, para o intervalo, mostra a mensagem de chegada
+ *   ([data-countdown-finished]) e dispara "countdown:finished" na seção (usado por
+ *   scripts/pre-cadastro.js); quem abrir a página depois da data já vê esse estado;
  * - data inválida: esconde a seção e registra o erro no console.
  *
  * Carregar no fim do <body> de paginas/inicio/index.html.
  */
 
-// Lançamento do MVP: 01/12/2026 às 19:00, horário de Brasília (-03:00).
-const COUNTDOWN_TARGET = "2026-12-01T19:00:00-03:00";
+// Lançamento do MVP: 30/11/2026 às 18:00, horário de Brasília (-03:00).
+const COUNTDOWN_TARGET = "2026-11-30T18:00:00-03:00";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -35,7 +36,7 @@ function pad(value) {
     return String(value).padStart(2, "0");
 }
 
-/** "01/12/2026 às 19:00", no fuso de Brasília (o mesmo de COUNTDOWN_TARGET). */
+/** "30/11/2026 às 18:00", no fuso de Brasília (o mesmo de COUNTDOWN_TARGET). */
 function formatTargetDate(date) {
     const options = { timeZone: "America/Sao_Paulo" };
     const day = date.toLocaleDateString("pt-BR", options);
@@ -84,6 +85,7 @@ function initCountdown() {
             section.classList.add("is-finished");
             running.hidden = true;
             finished.hidden = false;
+            section.dispatchEvent(new CustomEvent("countdown:finished"));
         }
     }
 

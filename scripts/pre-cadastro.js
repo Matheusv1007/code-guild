@@ -8,7 +8,11 @@
  * e-mail inválido são barrados aqui. O e-mail vai em minúsculas porque a checagem de
  * duplicado do backend diferencia maiúsculas de minúsculas.
  *
- * Depende de api.js (apiFetch, ApiError) carregado antes.
+ * Fechado até o fim da contagem regressiva (COUNTDOWN_TARGET de scripts/countdown.js):
+ * os campos ficam desabilitados e liberam sozinhos no evento "countdown:finished".
+ *
+ * Depende de api.js (apiFetch, ApiError) e countdown.js (COUNTDOWN_TARGET,
+ * formatTargetDate) carregados antes.
  */
 
 // Mesmo padrão de scripts/cadastro.js (nome próprio: os scripts compartilham o escopo global).
@@ -139,3 +143,24 @@ leadForm.addEventListener("submit", async (event) => {
         leadButton.textContent = leadButtonLabel;
     }
 });
+
+// Antes do lançamento: desabilita os campos até a contagem regressiva chegar a zero.
+// Sem a seção de contagem (ou com data inválida, que esconde a seção) o formulário fica aberto.
+const leadCountdown = document.querySelector("[data-countdown]");
+if (leadCountdown && !leadCountdown.hidden && !leadCountdown.classList.contains("is-finished")) {
+    const leadLocked = document.getElementById("lead-locked");
+    const setLeadFormEnabled = (enabled) => {
+        Array.from(leadForm.elements).forEach((element) => {
+            element.disabled = !enabled;
+        });
+    };
+
+    setLeadFormEnabled(false);
+    leadLocked.textContent = `O pré-cadastro abre em ${formatTargetDate(new Date(COUNTDOWN_TARGET))}.`;
+    leadLocked.hidden = false;
+
+    leadCountdown.addEventListener("countdown:finished", () => {
+        setLeadFormEnabled(true);
+        leadLocked.hidden = true;
+    }, { once: true });
+}
