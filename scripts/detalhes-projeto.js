@@ -2,14 +2,16 @@
  * Detalhes do projeto (paginas/detalhes-projeto/index.html?id=N).
  *
  * Depende de api.js, user-header.js (getInitials), public-header.js (publicUserPromise),
- * projects.js e vagas.js (loadVacanciesSection). GET /projects/{id} é público; as ações abaixo
- * exigem ser o responsável:
+ * projects.js e vagas.js (loadVacanciesSection). GET /projects/{id} e GET /projects/{id}/members
+ * são públicos; as ações abaixo exigem ser o responsável:
  * - "Editar projeto" → projeto-form?id=N;
  * - "Encerrar projeto" → POST /projects/{id}/close (após confirmação; não há reabertura).
  * Projeto encerrado continua visível, com aviso, e sem ações de edição.
+ * "Equipe" mostra o responsável e quem teve candidatura aprovada; vagas.js chama loadTeam()
+ * depois de uma aprovação.
  */
 
-const projectId = getProjectIdFromUrl();
+const projectId = getIdFromUrl();
 
 const projectLoading = document.getElementById("project-loading");
 const projectError = document.getElementById("project-error");
@@ -29,6 +31,8 @@ const projectFields = {
     ownerName: document.getElementById("owner-name"),
     ownerUsername: document.getElementById("owner-username"),
 };
+const teamMembers = document.getElementById("team-members");
+const teamStatus = document.getElementById("team-status");
 
 let currentProject = null;
 let viewer = null; // usuário autenticado (GET /me) ou null
@@ -53,7 +57,9 @@ function renderProject(project) {
     projectFields.status.textContent = PROJECT_STATUS_LABELS[project.status] || project.status;
     projectFields.status.classList.toggle("match", open);
     projectFields.title.textContent = project.title;
-    projectFields.owner.textContent = `Criado por: ${ownerName}`;
+    // Quem ainda não criou perfil não tem página pública: o nome fica sem link.
+    const ownerLabel = () => (project.owner.full_name ? createProfileLink(project.owner.id, ownerName) : ownerName);
+    projectFields.owner.replaceChildren("Criado por: ", ownerLabel());
     projectFields.description.textContent = project.description;
 
     const githubUrl = project.github_url ? safeProjectGithubUrl(project.github_url) : null;
@@ -71,13 +77,41 @@ function renderProject(project) {
     projectClosedNotice.hidden = open;
 
     projectFields.ownerInitials.textContent = getInitials(ownerName);
-    projectFields.ownerName.textContent = ownerName;
-    projectFields.ownerUsername.textContent = `@${project.owner.username}`;
+    projectFields.ownerName.replaceChildren(ownerLabel());
+    projectFields.ownerUsername.textContent = `Responsável · @${project.owner.username}`;
 
     projectLoading.hidden = true;
     projectError.hidden = true;
     projectContent.hidden = false;
     loadVacanciesSection(project, viewer);
+    loadTeam();
+}
+
+function createTeamMember(member) {
+    const name = (member.full_name || "").trim() || member.username;
+    const item = createElement("div", "team-member");
+    const avatar = createElement("div", "avatar", getInitials(name));
+    avatar.setAttribute("aria-hidden", "true");
+    const info = createElement("div", "member-info");
+    const nameLabel = createElement("strong");
+    nameLabel.append(createProfileLink(member.user_id, name));
+    info.append(nameLabel, createElement("span", null, `${member.vacancy_title} · @${member.username}`));
+    item.append(avatar, info);
+    return item;
+}
+
+/** Participantes aprovados; chamado a cada renderização do projeto e por vagas.js depois de aprovar alguém. */
+async function loadTeam() {
+    try {
+        const members = await apiFetch(`/projects/${currentProject.id}/members`);
+        teamMembers.replaceChildren(...members.map(createTeamMember));
+        teamStatus.textContent = "Ninguém entrou na equipe ainda.";
+        teamStatus.hidden = members.length > 0;
+    } catch (error) {
+        teamMembers.replaceChildren();
+        teamStatus.textContent = "Não foi possível carregar a equipe agora.";
+        teamStatus.hidden = false;
+    }
 }
 
 function closeErrorMessage(error) {
@@ -116,6 +150,20 @@ async function handleCloseProject() {
     }
 }
 
+// Páginas de onde se chega aos detalhes com ?from= (ver projectDetailsUrl em projects.js).
+const NAV_ORIGINS = {
+    painel: "[data-home-link]",
+    "minhas-candidaturas": 'a[href="../minhas-candidaturas/index.html"]',
+};
+
+/** Marca no menu a página de onde a pessoa veio; sem origem (ou como visitante), "Explorar Projetos". */
+function markNavOrigin(user) {
+    const selector = user !== null && NAV_ORIGINS[new URLSearchParams(window.location.search).get("from")];
+    const link = document.querySelector(`.header-nav ${selector || 'a[href="../explorar/index.html"]'}`);
+    link.classList.add("active");
+    link.setAttribute("aria-current", "page");
+}
+
 async function loadProjectPage() {
     if (projectId === null) {
         showPageError("Projeto não encontrado.");
@@ -137,4 +185,5 @@ async function loadProjectPage() {
 }
 
 projectFields.close.addEventListener("click", handleCloseProject);
+publicUserPromise.then(markNavOrigin);
 loadProjectPage();

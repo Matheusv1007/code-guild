@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="marca/web/logo-vertical.webp" alt="CodeGuild" width="180">
+</p>
+
 # CodeGuild
 
 **Fraternidade Acadêmica de Desenvolvedores**
@@ -32,19 +36,17 @@ O projeto é desenvolvido na disciplina *Desenvolvimento de Software para Web*. 
 - Perfil técnico: criar, consultar e editar (`/me/profile`).
 - Catálogo de tecnologias (`/technologies`).
 - Integração com a GitHub REST API na tela de perfil: perfil público, repositórios recentes e linguagens. Os dados ficam salvos no banco com a data da última consulta e são atualizados sob demanda (no máximo a cada 10 minutos); se o GitHub estiver fora do ar, os dados salvos continuam sendo exibidos e o resto do sistema funciona normalmente.
-- Navegação pública e autenticada: o header muda conforme a sessão; visitantes navegam pelas páginas públicas sem serem levados ao login.
+- Perfil público de outra pessoa (`paginas/perfil-publico/index.html?id=N`, `GET /users/{id}/profile`), só leitura e sem e-mail, com o card do GitHub. O nome do responsável, da equipe e dos candidatos nos detalhes do projeto leva a ele.
+- Navegação pública e autenticada: o header muda conforme a sessão (inclusive na landing); visitantes navegam pelas páginas públicas sem serem levados ao login; "Sair" numa página pública continua nela como visitante; sair, entrar ou trocar de conta numa aba vale para as outras abertas; o menu dos detalhes do projeto marca a página de onde a pessoa veio.
 - Projetos: criar, editar, listar e encerrar (`/projects`, `/me/projects`). O mural (explorar) e os detalhes são públicos; só o responsável edita ou encerra o projeto, e encerrar também encerra as vagas abertas dele. O painel mostra "Meus projetos" e os projetos abertos mais recentes.
 - Vagas: o responsável anuncia, edita e encerra vagas por especialidade, stack, nível e quantidade nos detalhes do projeto (`/projects/{id}/vacancies`, `/vacancies/{id}`). Cada vaga mostra quantas posições restam (quantidade menos candidaturas aprovadas); vaga encerrada, sem posição livre ou de projeto encerrado não aceita candidaturas. O mural mostra, por projeto, as vagas abertas e a stack pedida.
-- Landing page com as seções Como funciona, Projetos e Benefícios.
+- Landing page com as seções Como funciona, Projetos e Benefícios, contagem regressiva e pré-cadastro.
+- Trava de lançamento: até `LAUNCH_AT` o cadastro fica fechado e só a equipe (`EARLY_ACCESS_USER_IDS`) entra; visitantes usam o pré-cadastro. Detalhes em [`backend/README.md`](backend/README.md#trava-de-lançamento).
+- Candidaturas: candidatar-se a uma vaga com mensagem, acompanhar e cancelar em "Minhas candidaturas" (filtros por status) e, para o responsável, ver os candidatos de cada vaga com o resumo do perfil e aprovar ou rejeitar. Uma candidatura ativa por pessoa em cada vaga; aprovar ocupa uma posição da vaga e coloca a pessoa na "Equipe" do projeto.
 - API FastAPI + PostgreSQL, com seed de dados para desenvolvimento.
-
-**Em desenvolvimento**
-
-- Candidaturas: o modelo (`application`) e o seed já existem, mas ainda não há rotas na API; "Enviar candidatura" apenas informa que a funcionalidade não está disponível e a tela de minhas candidaturas mostra um estado vazio.
 
 **Planejado**
 
-- Candidaturas reais.
 - Match por tecnologias.
 - Busca e filtros funcionais, recuperação de senha e layout responsivo para celular.
 
@@ -66,7 +68,14 @@ code-guild/
 ├── paginas/                # uma pasta por tela: index.html + style.css
 ├── scripts/                # JavaScript compartilhado e de cada tela
 ├── estilos/global.css      # estilos compartilhados
-├── docs/                   # proposta, escopo e protótipo (PDF)
+├── marca/
+│   ├── originais/          # logos originais em alta resolução (fonte dos arquivos de web/)
+│   └── web/                # logos e favicons otimizados para o site (WebP/PNG/ICO)
+├── docs/
+│   ├── planejamento/       # proposta e escopo, registro da escolha do nome (PDF)
+│   ├── prototipo/          # protótipo das telas (PDF)
+│   ├── auditoria/          # relatórios de auditoria do projeto
+│   └── print-sistema/      # prints do sistema para a apresentação (só local, não versionado)
 └── README.md
 ```
 
@@ -113,6 +122,8 @@ O `.env` é local de cada integrante e está no `.gitignore`: **nunca faça comm
 
 As variáveis `GITHUB_API_URL` e `GITHUB_TOKEN` são **opcionais** (comentadas no `.env.example`); sem elas a integração com o GitHub funciona normalmente. O `GITHUB_TOKEN` só aumenta o limite de consultas da API do GitHub (60 por hora sem token, 5.000 com) e **nunca deve ser commitado**.
 
+`LAUNCH_AT` e `EARLY_ACCESS_USER_IDS` também são opcionais: sem `LAUNCH_AT` não há trava de lançamento e a contagem regressiva da landing não aparece. Para testar a trava localmente, defina as duas (ex.: `LAUNCH_AT=2026-12-01T19:00:00-03:00` e `EARLY_ACCESS_USER_IDS=1`).
+
 ### 4. Executar o backend
 
 Dentro de `backend/`, com o ambiente virtual ativado:
@@ -158,19 +169,21 @@ Abra http://127.0.0.1:5500/paginas/inicio/index.html.
 
 | Página | Acesso |
 |---|---|
-| `paginas/inicio` | pública (landing; mostra "Ir para o painel" quando há sessão) |
-| `paginas/login`, `paginas/cadastro` | visitante (com sessão, redirecionam ao painel) |
-| `paginas/explorar`, `paginas/detalhes-projeto` | públicas (header muda conforme a sessão; o responsável vê "Editar" e "Encerrar" nos detalhes) |
-| `paginas/painel`, `paginas/minhas-candidaturas`, `paginas/perfil`, `paginas/projeto-form` | privadas (sem sessão, redirecionam ao login); `projeto-form` cria projeto ou, com `?id=N`, edita |
+| `paginas/inicio` | pública (landing; com sessão, o header mostra o menu do app, o nome e "Sair") |
+| `paginas/login`, `paginas/cadastro` | visitante (com sessão, redirecionam ao painel; o login aceita `?next=<caminho>` e, depois de entrar, volta para essa página, só se for caminho interno como `../detalhes-projeto/index.html?id=3`) |
+| `paginas/explorar`, `paginas/detalhes-projeto`, `paginas/perfil-publico` | públicas (header muda conforme a sessão; o responsável vê "Editar" e "Encerrar" nos detalhes; `perfil-publico?id=N` mostra o perfil de outra pessoa) |
+| `paginas/painel`, `paginas/minhas-candidaturas`, `paginas/perfil`, `paginas/projeto-form` | privadas (sem sessão, redirecionam ao login com `?next=` da página aberta); `projeto-form` cria projeto ou, com `?id=N`, edita |
 
 ## Endpoints da API
 
 | Método e rota | Autenticação | Descrição |
 |---|---|---|
-| `POST /register` | — | cria conta (usuário, e-mail, senha) |
-| `POST /login` | — | devolve o token JWT |
+| `POST /register` | — | cria conta (usuário, e-mail, senha); 422 se a senha tiver menos de 8 caracteres ou mais de 72 bytes, o usuário não seguir `[a-z0-9._-]{3,30}` ou o e-mail for inválido; 400 se usuário ou e-mail já existirem (sem diferenciar maiúsculas); antes do lançamento responde 403 |
+| `POST /login` | — | devolve o token JWT; antes do lançamento só para a equipe (403 para os demais) |
+| `GET /launch` | — | data do lançamento e se a plataforma já está aberta (`{launch_at, open}`) |
 | `GET /me` | Bearer | usuário autenticado, com resumo do perfil (ou `null`) |
-| `GET /me/profile` · `POST /me/profile` · `PUT /me/profile` | Bearer | consulta, cria e edita o perfil técnico |
+| `GET /me/profile` · `POST /me/profile` · `PUT /me/profile` | Bearer | consulta, cria e edita o perfil técnico (422 se nome com menos de 2 caracteres visíveis, bio acima de 1000, interesses acima de 500 ou usuário do GitHub inválido) |
+| `GET /users/{id}/profile` | — | perfil técnico de outra pessoa, só leitura e sem e-mail (nome, nível, bio, interesses, tecnologias e dados do GitHub já salvos); 404 se a conta não existe, está inativa ou não tem perfil |
 | `GET /technologies` | — | catálogo de tecnologias |
 | `GET /me/github` | Bearer | dados do GitHub salvos no perfil (não consulta o GitHub) |
 | `POST /me/github/refresh` | Bearer | consulta o GitHub agora e salva (no máximo a cada 10 minutos) |
@@ -184,15 +197,21 @@ Abra http://127.0.0.1:5500/paginas/inicio/index.html.
 | `POST /projects/{id}/vacancies` | Bearer | anuncia vaga (especialidade, quantidade 1–50, nível opcional, descrição, `technology_ids`); só o responsável, projeto aberto |
 | `PUT /vacancies/{id}` | Bearer | edita a vaga (inclusive a stack); só o responsável; vaga e projeto abertos; quantidade não fica abaixo das aprovadas (409) |
 | `POST /vacancies/{id}/close` | Bearer | encerra a vaga (deixa de aceitar candidaturas); só o responsável; não há reabertura |
+| `POST /vacancies/{id}/applications` | Bearer | candidata-se à vaga (mensagem opcional); exige perfil técnico; uma candidatura ativa por vaga |
+| `GET /me/applications` | Bearer | candidaturas do usuário, mais recentes primeiro |
+| `GET /projects/{id}/applications` | Bearer | candidaturas das vagas do projeto com o perfil do candidato; só o responsável |
+| `GET /projects/{id}/members` | — | equipe do projeto (candidaturas aprovadas, com a vaga de cada pessoa) |
+| `POST /applications/{id}/approve` · `POST /applications/{id}/reject` | Bearer | aprova ou rejeita uma candidatura pendente; só o responsável; aprovar exige posição livre (409) |
+| `POST /applications/{id}/cancel` | Bearer | cancela a própria candidatura pendente |
 | `POST /leads` | — | pré-cadastro de interessados (formulário da landing); não há rota de listagem |
-| `/users` (CRUD) | Bearer, exceto `POST` | gestão de usuários (cada usuário só altera a própria conta) |
+| `/users/{id}` (GET/PUT/DELETE), `POST /users` | Bearer, exceto `POST` | cada usuário só vê e altera a própria conta; não há listagem |
 | `/items` (CRUD) | Bearer | exemplo de aula, sem uso no produto |
 
 Detalhes dos modelos e das camadas do backend: [`backend/README.md`](backend/README.md).
 
 ## Documentação
 
-A pasta `docs/` contém o documento de proposta e escopo (MVP, arquitetura, regras e roadmap), o protótipo das telas e o registro da escolha do nome.
+A pasta `docs/` é organizada por assunto: `planejamento/` (documento de proposta e escopo, com MVP, arquitetura, regras e roadmap, e o registro da escolha do nome), `prototipo/` (protótipo das telas), `auditoria/` (relatórios de auditoria) e `print-sistema/` (prints do sistema para a apresentação; o conteúdo fica só na máquina de quem os gerou, ignorado pelo `.gitignore`).
 
 ---
 
