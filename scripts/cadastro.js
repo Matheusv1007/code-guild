@@ -151,4 +151,8 @@ launchPromise.then((launch) => {
     registerForm.hidden = true;
     document.getElementById("register-launch-date").textContent = formatLaunchDate(new Date(launch.launch_at));
     document.getElementById("register-closed").hidden = false;
+    onLaunchOpen(() => {
+        document.getElementById("register-closed").hidden = true;
+        registerForm.hidden = false;
+    });
 });
