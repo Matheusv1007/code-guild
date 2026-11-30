@@ -32,7 +32,7 @@ Variáveis lidas do `.env` (ver `.env.example`): `DATABASE_URL` (obrigatória) e
 
 Regras em `services/launch_service.py`, aplicadas em `api/auth.py`, `api/users.py` e `auth/dependencies.py`.
 
-- `LAUNCH_AT` (data com fuso, ex.: `2026-12-01T19:00:00-03:00`): antes dela o cadastro fica fechado e só entra quem está em `EARLY_ACCESS_USER_IDS` (ids separados por vírgula, a equipe).
+- `LAUNCH_AT` (data com fuso, ex.: `2026-11-30T18:00:00-03:00`): antes dela o cadastro fica fechado e só entra quem está em `EARLY_ACCESS_USER_IDS` (ids separados por vírgula, a equipe).
 - Antes do lançamento: `POST /register` e `POST /users` → 403; `POST /login` de conta fora da lista → 403 com a data de liberação; token já emitido de conta fora da lista → 401 em qualquer rota autenticada.
 - A partir de `LAUNCH_AT` tudo libera sozinho, sem deploy. Sem `LAUNCH_AT` não há trava (padrão no ambiente local).
 - `GET /launch` (público) devolve `{"launch_at": ..., "open": ...}`; o front usa para a contagem regressiva, os botões de cadastro e a página de cadastro.
