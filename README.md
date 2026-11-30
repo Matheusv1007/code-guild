@@ -122,7 +122,7 @@ O `.env` é local de cada integrante e está no `.gitignore`: **nunca faça comm
 
 As variáveis `GITHUB_API_URL` e `GITHUB_TOKEN` são **opcionais** (comentadas no `.env.example`); sem elas a integração com o GitHub funciona normalmente. O `GITHUB_TOKEN` só aumenta o limite de consultas da API do GitHub (60 por hora sem token, 5.000 com) e **nunca deve ser commitado**.
 
-`LAUNCH_AT` e `EARLY_ACCESS_USER_IDS` também são opcionais: sem `LAUNCH_AT` não há trava de lançamento e a contagem regressiva da landing não aparece. Para testar a trava localmente, defina as duas (ex.: `LAUNCH_AT=2026-12-01T19:00:00-03:00` e `EARLY_ACCESS_USER_IDS=1`).
+`LAUNCH_AT` e `EARLY_ACCESS_USER_IDS` também são opcionais: sem `LAUNCH_AT` não há trava de lançamento e a contagem regressiva da landing não aparece. Para testar a trava localmente, defina as duas (ex.: `LAUNCH_AT=2026-11-30T18:00:00-03:00` e `EARLY_ACCESS_USER_IDS=1`).
 
 ### 4. Executar o backend
 
