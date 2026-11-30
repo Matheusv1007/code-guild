@@ -205,13 +205,19 @@ html {
     font-size: 20px;
     margin-bottom: 12px;
     color: #111827;
+    overflow-wrap: anywhere;
 }
 
 .project-card p {
     color: var(--text-secondary);
     font-size: 14px;
     margin-bottom: 24px;
-    flex: 1;
+    flex: none;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .tags {
@@ -229,6 +235,7 @@ html {
     row-gap: 12px;
     padding-top: 20px;
     border-top: 1px solid var(--border-color);
+    margin-top: auto;
 }
 
 .openings {
