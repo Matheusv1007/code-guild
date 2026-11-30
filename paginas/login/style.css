@@ -53,35 +53,10 @@
     gap: 8px;
 }
 
-.label-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
 label {
     font-size: 14px;
     font-weight: 500;
     color: #374151;
-}
-
-.forgot-password {
-    font-size: 14px;
-    color: var(--primary-color);
-}
-
-.forgot-password:hover {
-    text-decoration: underline;
-}
-
-/* Recuperação de senha ainda não implementada: texto informativo, não clicável */
-.forgot-password.is-unavailable {
-    color: var(--text-secondary);
-    cursor: default;
-}
-
-.forgot-password.is-unavailable:hover {
-    text-decoration: none;
 }
 
 input {

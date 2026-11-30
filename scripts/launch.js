@@ -11,6 +11,7 @@
  */
 
 const PRE_SIGNUP_PAGE = "../inicio/index.html#pre-cadastro";
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 /** "01/12/2026 às 19:00", no fuso de Brasília. */
 function formatLaunchDate(date) {
@@ -31,12 +32,40 @@ async function loadLaunch() {
 
 const launchPromise = loadLaunch();
 
+function onLaunchOpen(callback) {
+    launchPromise.then((launch) => {
+        if (!launch) {
+            return;
+        }
+        if (launch.open) {
+            callback();
+            return;
+        }
+        const remaining = new Date(launch.launch_at).getTime() - Date.now();
+        if (remaining > 0 && remaining <= MAX_TIMEOUT_MS) {
+            setTimeout(callback, remaining);
+        }
+    });
+}
+
 launchPromise.then((launch) => {
     if (!launch || launch.open) {
         return;
     }
     document.querySelectorAll("[data-signup-link]").forEach((link) => {
+        const signupHref = link.getAttribute("href");
+        const signupText = link.textContent;
         link.href = PRE_SIGNUP_PAGE;
         link.textContent = link.dataset.signupLink;
+        onLaunchOpen(() => {
+            link.setAttribute("href", signupHref);
+            link.textContent = signupText;
+        });
+    });
+});
+
+onLaunchOpen(() => {
+    document.querySelectorAll("[data-pre-launch-only]").forEach((element) => {
+        element.hidden = true;
     });
 });
